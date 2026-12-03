@@ -1,0 +1,56 @@
+// Funciones compartidas por cliente, panel y admin
+window.TP = (() => {
+  const cfg = window.TP_CONFIG || {};
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+  // Cada parte del sistema guarda su sesión aparte, para que el dueño
+  // y un cliente puedan usar el mismo celular sin pisarse.
+  const conectar = clave => {
+    if (!window.supabase || !cfg.SUPABASE_URL || cfg.SUPABASE_URL.includes('TU-PROYECTO')) return null;
+    return window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+      auth: {storageKey: clave, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}
+    });
+  };
+
+  let toastT = 0;
+  const toast = m => {
+    let el = $('#toast');
+    if (!el) { el = document.createElement('div'); el.id = 'toast'; document.body.appendChild(el); }
+    el.innerHTML = `<div class="toast" role="status">${esc(m)}</div>`;
+    clearTimeout(toastT);
+    toastT = setTimeout(() => { el.innerHTML = ''; }, 3800);
+  };
+
+  // Convierte los errores en mensajes entendibles
+  const error = e => {
+    const m = (e && (e.message || e.error_description)) || '';
+    if (/Invalid login credentials/i.test(m)) return 'Correo o clave incorrectos.';
+    if (/Token has expired|invalid.*otp|Token.*invalid/i.test(m)) return 'El código no es válido o ya venció. Pide uno nuevo.';
+    if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera un momento y vuelve a intentar.';
+    if (/Failed to fetch|NetworkError/i.test(m)) return 'Sin conexión. Revisa tu internet.';
+    if (/duplicate key.*slug/i.test(m)) return 'Ya existe un negocio con esa dirección.';
+    return m || 'Algo salió mal. Inténtalo de nuevo.';
+  };
+
+  const DIA = 864e5;
+  const diasDesde = t => t ? Math.floor((Date.now() - new Date(t).getTime()) / DIA) : null;
+  const hace = t => { const d = diasDesde(t); return d == null ? 'sin visitas' : d <= 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`; };
+  const soloDigitos = s => String(s || '').replace(/\D/g, '');
+  // '573001234567' -> '300 123 4567'
+  const verTel = t => { const d = soloDigitos(t); const l = d.slice(-10); return l.length === 10 ? `${l.slice(0, 3)} ${l.slice(3, 6)} ${l.slice(6)}` : d; };
+  // Lo que escribe el usuario -> formato internacional para Supabase
+  const telInternacional = s => {
+    const raw = String(s || '').trim(), d = soloDigitos(raw);
+    if (raw.startsWith('+')) return '+' + d;
+    if (d.length === 10) return '+' + (cfg.PAIS || '57') + d;
+    return '+' + d;
+  };
+  const codigo = id => 'C-' + String(id || '').replace(/-/g, '').slice(0, 6).toUpperCase();
+  const iniciales = n => String(n || '').split(/\s+/).filter(w => !/^(barber[ií]a|peluquer[ií]a|caf[eé]|de|del)$/i.test(w)).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'N';
+  const marca = color => document.documentElement.style.setProperty('--brand', /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#d7263d');
+  const visto = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const sinConfig = '<div class="wrap"><h2>Falta configurar</h2><p class="note">Abre el archivo <b>config.js</b> y pega la dirección y la clave pública (anon key) de tu proyecto de Supabase. Lee la guía de instalación.</p></div>';
+
+  return {cfg, $, esc, conectar, toast, error, diasDesde, hace, verTel, telInternacional, codigo, iniciales, marca, visto, sinConfig, soloDigitos};
+})();
