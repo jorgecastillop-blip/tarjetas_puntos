@@ -1,6 +1,6 @@
 {
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/n/:slug", "destination": "/cliente.html" }
+    { "source": "/n/:slug", "destination": "/cliente" }
   ]
 }
