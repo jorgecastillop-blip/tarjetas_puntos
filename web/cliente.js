@@ -38,8 +38,9 @@
       h = `<h2 style="margin-bottom:12px">¿Cómo te fue en tu visita?</h2>
         <div class="card"><h3>Cuéntaselo a otros</h3><p class="muted">Tu reseña en Google ayuda a que más gente nos encuentre.</p>
         ${n.google_url && n.google_url.startsWith('https://') ? `<a class="btn main full" style="display:grid;place-items:center;margin-top:12px;text-decoration:none" href="${esc(n.google_url)}" target="_blank" rel="noopener" data-act="resenado">Dejar reseña en Google</a>` : '<p class="muted">Pronto podrás dejar tu reseña en Google.</p>'}</div>
-        <div class="card"><h3>¿Algo que mejorar?</h3><p class="muted">Escríbenos en privado. Solo lo ve el negocio.</p>
-        <form id="f-op"><label class="field" for="op" style="margin-top:10px">Tu comentario<textarea id="op" required rows="3" maxlength="1000"></textarea></label><button class="btn full" type="submit" ${S.ocupado ? 'disabled' : ''}>Enviar en privado</button></form></div>`;
+        <div class="card"><h3>¿Algo que mejorar?</h3><p class="muted">Escríbenos en privado. Solo lo ve el negocio, y puedes enviarlo sin tu nombre.</p>
+        <form id="f-op"><label class="field" for="op" style="margin-top:10px">Tu comentario<textarea id="op" required rows="3" maxlength="1000"></textarea></label>
+        <label class="check" for="anon"><input type="checkbox" id="anon" checked><span>Enviar de forma anónima (el negocio no sabrá quién lo escribió)</span></label><button class="btn full" type="submit" ${S.ocupado ? 'disabled' : ''}>Enviar en privado</button></form></div>`;
     } else if (S.paso === 'promos') {
       h = `<h2 style="margin-bottom:12px">Promociones</h2>${S.promos.length ? S.promos.map(p => `<div class="card"><h3>${esc(p.titulo)}</h3>${p.detalle ? `<p class="muted">${esc(p.detalle)}</p>` : ''}</div>`).join('') : '<p class="muted">No hay promociones por ahora.</p>'}`;
     } else {
@@ -138,7 +139,7 @@
         S.cli = data; S.paso = 'tarjeta'; escuchar(); cargarPromos();
         toast('Listo, ya tienes tu tarjeta.');
       } else if (e.target.id === 'f-op') {
-        const {error: x} = await sb.rpc('opinar', {p_slug: slug, p_texto: String(v.op || '').trim()});
+        const {error: x} = await sb.rpc('opinar', {p_slug: slug, p_texto: String(v.op || '').trim(), p_anonimo: !!v.anon});
         if (x) throw x;
         S.cli = {...S.cli, invitar_resena: false}; S.paso = 'tarjeta';
         toast('Gracias. El negocio recibió tu comentario.');
