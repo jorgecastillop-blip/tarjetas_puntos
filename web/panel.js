@@ -100,7 +100,12 @@
     if (!tabs.some(t => t[0] === S.tab)) S.tab = 'sello';
     const n = neg();
     const selector = S.membresias.length > 1 ? `<label class="field" for="negsel" style="margin:0 0 10px">Negocio<select id="negsel">${S.membresias.map(m => `<option value="${esc(m.negocio_id)}" ${m.negocio_id === S.m.negocio_id ? 'selected' : ''}>${esc(m.negocios.nombre)}</option>`).join('')}</select></label>` : '';
-    return `<div class="wrap wide"><div class="biz"><div class="logo">${esc(iniciales(n.nombre))}</div><div class="sp"><b>${esc(n.nombre)}</b><small>${esDueno() ? 'Panel del dueño' : 'Panel del empleado'}${n.activo ? '' : ' · suspendido'}</small></div><button class="btn small" data-act="salir" type="button">Salir</button></div>
+    const bloqueo = n.activo ? '' : `<div class="bloqueo" role="alertdialog" aria-modal="true" aria-labelledby="bq-t"><div><div class="candado">${TP.candado}</div><h2 id="bq-t">Cuenta suspendida</h2>
+      <p class="muted" style="font-size:15px">El panel de <b>${esc(n.nombre)}</b> está suspendido y no se pueden dar sellos ni hacer cambios. Comunícate con el administrador del sistema para reactivarlo.</p>
+      <p class="muted">Los clientes y sus sellos siguen guardados.</p>
+      ${S.membresias.length > 1 ? `<label class="field" for="negsel2" style="margin:14px 0 0;text-align:left">Ir a otro negocio<select id="negsel2">${S.membresias.map(m => `<option value="${esc(m.negocio_id)}" ${m.negocio_id === S.m.negocio_id ? 'selected' : ''}>${esc(m.negocios.nombre)}${m.negocios.activo ? '' : ' (suspendido)'}</option>`).join('')}</select></label>` : ''}
+      <button class="btn full" style="margin-top:14px" data-act="salir" type="button">Cerrar sesión</button></div></div>`;
+    return `${bloqueo}<div class="wrap wide ${n.activo ? '' : 'bloqueado'}" ${n.activo ? '' : 'inert'}><div class="biz"><div class="logo">${esc(iniciales(n.nombre))}</div><div class="sp"><b>${esc(n.nombre)}</b><small>${esDueno() ? 'Panel del dueño' : 'Panel del empleado'}${n.activo ? '' : ' · suspendido'}</small></div><button class="btn small" data-act="salir" type="button">Salir</button></div>
       ${selector}<nav class="pnav">${tabs.map(([k, l]) => `<button type="button" data-act="tab" data-to="${k}" aria-current="${S.tab === k}">${l}</button>`).join('')}</nav>${vistaTab()}</div>`;
   }
 
@@ -126,6 +131,11 @@
     try { guardado = localStorage.getItem('tp-negocio'); } catch (x) {}
     S.m = S.membresias.find(m => m.negocio_id === guardado) || S.membresias[0] || null;
     if (S.m) { S.tab = esDueno() ? 'inicio' : 'sello'; await cargarTodo(); escuchar(); }
+    if (!S.vigia) S.vigia = setInterval(async () => {
+      if (document.hidden || !S.m || !S.user) return;
+      const antes = neg().activo; await refrescarNegocio();
+      if (neg().activo !== antes) pintar(true);
+    }, 60000);
     pintar(true);
   }
   async function cargarClientes() {
@@ -153,7 +163,7 @@
   }
   async function refrescarNegocio() {
     const {data} = await sb.from('negocios').select('id,slug,nombre,color,sellos_meta,premio,google_url,activo').eq('id', S.m.negocio_id).single();
-    if (data) S.m = {...S.m, negocios: data};
+    if (data) { S.m = {...S.m, negocios: data}; S.membresias = S.membresias.map(m => m.negocio_id === S.m.negocio_id ? S.m : m); }
   }
 
   // ---------- Acciones ----------
@@ -196,12 +206,12 @@
       else if (a === 'copiar') { await navigator.clipboard.writeText(`Hola, te extrañamos en ${neg().nombre}. Esta semana tu visita tiene 20% de descuento y te damos doble sello. ¡Te esperamos!`); toast('Mensaje copiado. Pégalo en tu WhatsApp Business.'); return; }
       else if (a === 'copiarenlace') { await navigator.clipboard.writeText(enlaceCliente()); toast('Enlace copiado.'); return; }
       else return;
-    } catch (x) { toast(error(x)); if (b) b.disabled = false; }
+    } catch (x) { toast(error(x)); if (b) b.disabled = false; if (/suspendido/i.test(x && x.message || '')) await refrescarNegocio(); }
     pintar(true);
   });
 
   document.addEventListener('change', async e => {
-    if (e.target.id === 'negsel') {
+    if (e.target.id === 'negsel' || e.target.id === 'negsel2') {
       S.m = S.membresias.find(m => m.negocio_id === e.target.value) || S.m;
       try { localStorage.setItem('tp-negocio', S.m.negocio_id); } catch (x) {}
       S.tab = esDueno() ? 'inicio' : 'sello';
@@ -266,3 +276,4 @@
     else pintar(true);
   })();
 }
+
