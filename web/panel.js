@@ -100,11 +100,12 @@
     if (!tabs.some(t => t[0] === S.tab)) S.tab = 'sello';
     const n = neg();
     const selector = S.membresias.length > 1 ? `<label class="field" for="negsel" style="margin:0 0 10px">Negocio<select id="negsel">${S.membresias.map(m => `<option value="${esc(m.negocio_id)}" ${m.negocio_id === S.m.negocio_id ? 'selected' : ''}>${esc(m.negocios.nombre)}</option>`).join('')}</select></label>` : '';
-    const bloqueo = n.activo ? '' : `<div class="bloqueo" role="alertdialog" aria-modal="true" aria-labelledby="bq-t"><div><div class="candado">${TP.candado}</div><h2 id="bq-t">Cuenta suspendida</h2>
-      <p class="muted" style="font-size:15px">El panel de <b>${esc(n.nombre)}</b> está suspendido y no se pueden dar sellos ni hacer cambios. Comunícate con el administrador del sistema para reactivarlo.</p>
-      <p class="muted">Los clientes y sus sellos siguen guardados.</p>
+    const bloqueo = n.activo ? '' : `<div class="bloqueo" role="alertdialog" aria-modal="true" aria-labelledby="bq-t"><div><div class="candado">${TP.candado}</div><h2 id="bq-t">Tu cuenta está en pausa</h2>
+      <p style="font-size:16px;margin:0 0 10px">Por el momento, el panel de <b>${esc(n.nombre)}</b> está pausado temporalmente, así que no es posible dar sellos ni hacer cambios.</p>
+      <p class="muted" style="font-size:15px">No te preocupes: tus clientes y sus sellos están guardados y seguros. Para volver a activar tu cuenta, comunícate con nosotros y con gusto te ayudamos.</p>
+      ${TP.cfg.SOPORTE_WHATSAPP ? `<a class="btn main full" style="display:grid;place-items:center;text-decoration:none;margin-top:14px" href="https://wa.me/${esc(TP.soloDigitos(TP.cfg.SOPORTE_WHATSAPP))}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>` : ''}
       <button class="btn full" style="margin-top:14px" data-act="salir" type="button">Cerrar sesión</button></div></div>`;
-    return `${bloqueo}<div class="wrap wide ${n.activo ? '' : 'bloqueado'}" ${n.activo ? '' : 'inert'}><div class="biz"><div class="logo">${esc(iniciales(n.nombre))}</div><div class="sp"><b>${esc(n.nombre)}</b><small>${esDueno() ? 'Panel del dueño' : 'Panel del empleado'}${n.activo ? '' : ' · suspendido'}</small></div><button class="btn small" data-act="salir" type="button">Salir</button></div>
+    return `${bloqueo}<div class="wrap wide ${n.activo ? '' : 'bloqueado'}" ${n.activo ? '' : 'inert'}><div class="biz"><div class="logo">${esc(iniciales(n.nombre))}</div><div class="sp"><b>${esc(n.nombre)}</b><small>${esDueno() ? 'Panel del dueño' : 'Panel del empleado'}${n.activo ? '' : ' · en pausa'}</small></div><button class="btn small" data-act="salir" type="button">Salir</button></div>
       ${selector}<nav class="pnav">${tabs.map(([k, l]) => `<button type="button" data-act="tab" data-to="${k}" aria-current="${S.tab === k}">${l}</button>`).join('')}</nav>${vistaTab()}</div>`;
   }
 
