@@ -51,7 +51,9 @@ window.TP = (() => {
   const marca = color => document.documentElement.style.setProperty('--brand', /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#d7263d');
   const visto = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const candado = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  // Dirección fija para QR y enlaces (no la temporal de Vercel)
+  const urlPublica = () => String(cfg.URL_PUBLICA || location.origin).replace(/\/+$/, '');
   const sinConfig = '<div class="wrap"><h2>Falta configurar</h2><p class="note">Abre el archivo <b>config.js</b> y pega la dirección y la clave pública (anon key) de tu proyecto de Supabase. Lee la guía de instalación.</p></div>';
 
-  return {candado, cfg, $, esc, conectar, toast, error, diasDesde, hace, verTel, telInternacional, codigo, iniciales, marca, visto, sinConfig, soloDigitos};
+  return {urlPublica, candado, cfg, $, esc, conectar, toast, error, diasDesde, hace, verTel, telInternacional, codigo, iniciales, marca, visto, sinConfig, soloDigitos};
 })();
