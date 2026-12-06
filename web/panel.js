@@ -103,7 +103,6 @@
     const bloqueo = n.activo ? '' : `<div class="bloqueo" role="alertdialog" aria-modal="true" aria-labelledby="bq-t"><div><div class="candado">${TP.candado}</div><h2 id="bq-t">Cuenta suspendida</h2>
       <p class="muted" style="font-size:15px">El panel de <b>${esc(n.nombre)}</b> está suspendido y no se pueden dar sellos ni hacer cambios. Comunícate con el administrador del sistema para reactivarlo.</p>
       <p class="muted">Los clientes y sus sellos siguen guardados.</p>
-      ${S.membresias.length > 1 ? `<label class="field" for="negsel2" style="margin:14px 0 0;text-align:left">Ir a otro negocio<select id="negsel2">${S.membresias.map(m => `<option value="${esc(m.negocio_id)}" ${m.negocio_id === S.m.negocio_id ? 'selected' : ''}>${esc(m.negocios.nombre)}${m.negocios.activo ? '' : ' (suspendido)'}</option>`).join('')}</select></label>` : ''}
       <button class="btn full" style="margin-top:14px" data-act="salir" type="button">Cerrar sesión</button></div></div>`;
     return `${bloqueo}<div class="wrap wide ${n.activo ? '' : 'bloqueado'}" ${n.activo ? '' : 'inert'}><div class="biz"><div class="logo">${esc(iniciales(n.nombre))}</div><div class="sp"><b>${esc(n.nombre)}</b><small>${esDueno() ? 'Panel del dueño' : 'Panel del empleado'}${n.activo ? '' : ' · suspendido'}</small></div><button class="btn small" data-act="salir" type="button">Salir</button></div>
       ${selector}<nav class="pnav">${tabs.map(([k, l]) => `<button type="button" data-act="tab" data-to="${k}" aria-current="${S.tab === k}">${l}</button>`).join('')}</nav>${vistaTab()}</div>`;
@@ -129,7 +128,9 @@
     S.membresias = (data || []).filter(m => m.negocios);
     let guardado = null;
     try { guardado = localStorage.getItem('tp-negocio'); } catch (x) {}
-    S.m = S.membresias.find(m => m.negocio_id === guardado) || S.membresias[0] || null;
+    // Abrir de preferencia un negocio activo, para no quedar atrapado en uno suspendido
+    const activos = S.membresias.filter(m => m.negocios.activo);
+    S.m = activos.find(m => m.negocio_id === guardado) || activos[0] || S.membresias.find(m => m.negocio_id === guardado) || S.membresias[0] || null;
     if (S.m) { S.tab = esDueno() ? 'inicio' : 'sello'; await cargarTodo(); escuchar(); }
     if (!S.vigia) S.vigia = setInterval(async () => {
       if (document.hidden || !S.m || !S.user) return;
@@ -276,4 +277,3 @@
     else pintar(true);
   })();
 }
-
