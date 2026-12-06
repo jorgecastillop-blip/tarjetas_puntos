@@ -34,7 +34,7 @@
     const meta = neg().sellos_meta, listo = c.sellos >= meta;
     return `<div class="row"><div class="who"><b>${esc(c.nombre)}</b><span>${esc(verTel(c.telefono))} · ${esc(codigo(c.id))} · ${hace(c.ultima_visita)}</span></div>
       <div class="prog">${Math.min(c.sellos, meta)} de ${meta} sellos<i><s style="width:${Math.min(100, c.sellos / meta * 100)}%"></s></i></div>
-      ${listo ? `<button class="btn main small" data-act="canjear" data-id="${esc(c.id)}" type="button">Canjear premio</button>` : `<button class="btn main small" data-act="sello" data-id="${esc(c.id)}" type="button">+1 sello</button>`}</div>`;
+      ${listo ? `<button class="btn main small" data-act="canjear" data-id="${esc(c.id)}" type="button">Canjear premio</button>` : `<button class="btn main small" data-act="sello" data-id="${esc(c.id)}" type="button">+1 sello</button><button class="btn small" data-act="reponer" data-id="${esc(c.id)}" type="button" title="Para un sello que se olvidó dar en una visita anterior">Reponer sello</button>`}</div>`;
   }
   function listaSello() {
     const k = S.q.trim().toLowerCase(), kd = k.replace(/\D/g, '');
@@ -51,14 +51,15 @@
       S.movs.filter(m => m.tipo === 'sello').forEach(m => { const i = 6 - Math.round((hoy0 - new Date(m.created_at).setHours(0, 0, 0, 0)) / 864e5); if (i >= 0 && i < 7) sem[i]++; });
       const max = Math.max(1, ...sem), volvieron = cl.filter(c => c.visitas >= 2).length, premios = cl.reduce((a, c) => a + c.premios, 0);
       const nombre = id => (cl.find(c => c.id === id) || {}).nombre || 'Cliente';
-      const txt = m => m.tipo === 'registro' ? `${nombre(m.cliente_id)} creó su tarjeta` : m.tipo === 'sello' ? `${nombre(m.cliente_id)} recibió un sello` : `${nombre(m.cliente_id)} canjeó su premio`;
+      const quien = uid => { if (!uid) return ''; if (uid === S.user.id) return ' · por ti'; const e = S.equipo.find(x => x.user_id === uid); return e ? ` · por ${e.nombre || e.email}` : ''; };
+      const txt = m => m.tipo === 'registro' ? `${nombre(m.cliente_id)} creó su tarjeta` : m.tipo === 'sello' ? `${nombre(m.cliente_id)} recibió un sello` : m.tipo === 'reposicion' ? `${nombre(m.cliente_id)} recibió un sello repuesto (olvidado)${quien(m.user_id)}` : `${nombre(m.cliente_id)} canjeó su premio`;
       return `<h2>Así va tu negocio</h2>
         <div class="kpis"><div class="kpi"><b>${cl.length}</b><span>clientes registrados</span></div><div class="kpi"><b>${sem.reduce((a, b) => a + b, 0)}</b><span>sellos en 7 días</span></div>
         <div class="kpi"><b>${cl.length ? Math.round(volvieron / cl.length * 100) : 0}%</b><span>volvieron más de una vez</span></div><div class="kpi"><b>${premios}</b><span>premios canjeados</span></div></div>
         <div class="grid2"><div><h3 style="font-size:20px;margin-bottom:10px">Sellos por día</h3><div class="bars">${sem.map((v, i) => `<div class="bar ${i === 6 ? 'today' : ''}"><span>${i === 6 ? 'hoy' : DIAS[(dow - 6 + i + 7) % 7]}</span><i style="width:${v / max * 100}%"></i><em>${v}</em></div>`).join('')}</div></div>
         <div><h3 style="font-size:20px;margin-bottom:4px">Actividad reciente</h3><ul class="list">${S.movs.slice(0, 8).map(m => `<li><span>${esc(txt(m))}</span><span>${hace(m.created_at)}</span></li>`).join('') || '<li>Sin actividad todavía.</li>'}</ul></div></div>`;
     }
-    if (S.tab === 'sello') return `<h2>Dar sello</h2><p class="muted">Busca al cliente por nombre, celular o el código de su tarjeta. Cada cliente puede recibir un sello por día.</p>
+    if (S.tab === 'sello') return `<h2>Dar sello</h2><p class="muted">Busca al cliente por nombre, celular o el código de su tarjeta. Cada cliente puede recibir un sello por día. Si a un cliente se le olvidó dar el sello en una visita anterior, usa <b>Reponer sello</b>.</p>
       <label class="field" for="q" style="margin-top:12px">Buscar cliente<input id="q" type="search" value="${esc(S.q)}" placeholder="Nombre, celular o código" autocomplete="off"></label><div id="lista">${listaSello()}</div>`;
     if (S.tab === 'clientes') {
       const inact = cl.filter(c => { const d = diasDesde(c.ultima_visita); return d == null || d >= 30; });
@@ -73,7 +74,7 @@
       <form id="f-promo" style="margin-top:14px"><label class="field" for="pt">Título<input id="pt" required maxlength="100" placeholder="Ej. 2x1 en cortes los lunes"></label><label class="field" for="pd">Detalle<input id="pd" maxlength="300" placeholder="Condiciones y horario"></label><button class="btn main" type="submit">Publicar promoción</button></form>
       <ul class="list" style="margin-top:16px">${S.promos.map(p => `<li><span><b>${esc(p.titulo)}</b> ${p.activa ? '' : '<span class="tag">pausada</span>'}<br>${esc(p.detalle || '')}</span><span style="display:flex;gap:6px"><button class="btn small" data-act="pausar" data-id="${esc(p.id)}" data-on="${p.activa ? 0 : 1}" type="button">${p.activa ? 'Pausar' : 'Activar'}</button><button class="btn small" data-act="quitarpromo" data-id="${esc(p.id)}" type="button">Borrar</button></span></li>`).join('')}</ul>`;
     if (S.tab === 'opiniones') return `<h2>Opiniones privadas</h2><p class="muted">Comentarios que tus clientes te dejaron solo a ti. Las reseñas públicas están en tu perfil de Google.</p>
-      <ul class="list" style="margin-top:12px">${S.opiniones.map(o => `<li><span><b>${esc((cl.find(c => c.id === o.cliente_id) || {}).nombre || 'Cliente')}:</b> ${esc(o.texto)}</span><span>${hace(o.created_at)}</span></li>`).join('') || '<li>Aún no hay comentarios.</li>'}</ul>`;
+      <ul class="list" style="margin-top:12px">${S.opiniones.map(o => `<li><span><b>${o.cliente_id ? esc((cl.find(c => c.id === o.cliente_id) || {}).nombre || 'Cliente') : 'Anónimo'}:</b> ${esc(o.texto)}</span><span>${hace(o.created_at)}</span></li>`).join('') || '<li>Aún no hay comentarios.</li>'}</ul>`;
     if (S.tab === 'equipo') return `<h2>Equipo</h2><p class="muted">Los empleados solo pueden dar sellos, canjear premios y ver la lista de clientes.</p>
       <ul class="list" style="margin:12px 0 20px">${S.equipo.map(m => `<li><span><b>${esc(m.nombre || m.email || 'Usuario')}</b> <span class="tag">${m.rol === 'dueno' ? 'Dueño' : 'Empleado'}</span><br>${esc(m.email || '')}</span>${m.rol === 'empleado' ? `<button class="btn small" data-act="quitarmiembro" data-id="${esc(m.user_id)}" type="button">Quitar</button>` : '<span></span>'}</li>`).join('')}</ul>
       <h3 style="font-size:20px;margin-bottom:8px">Agregar empleado</h3>
@@ -135,7 +136,7 @@
     const id = S.m.negocio_id, desde = new Date(Date.now() - 8 * 864e5).toISOString();
     await cargarClientes();
     const [m, o, p, eq] = await Promise.all([
-      sb.from('movimientos').select('tipo,cliente_id,created_at').eq('negocio_id', id).gte('created_at', desde).order('created_at', {ascending: false}).limit(1000),
+      sb.from('movimientos').select('tipo,cliente_id,user_id,created_at').eq('negocio_id', id).gte('created_at', desde).order('created_at', {ascending: false}).limit(1000),
       esDueno() ? sb.from('opiniones').select('texto,cliente_id,created_at').eq('negocio_id', id).order('created_at', {ascending: false}).limit(100) : {data: []},
       esDueno() ? sb.from('promociones').select('*').eq('negocio_id', id).order('created_at', {ascending: false}) : {data: []},
       esDueno() ? sb.from('miembros').select('user_id,rol,nombre,email').eq('negocio_id', id) : {data: []}
@@ -171,6 +172,16 @@
         const i = S.clientes.findIndex(c => c.id === id); if (i >= 0) S.clientes[i] = data;
         S.movs.unshift({tipo: a === 'sello' ? 'sello' : 'canje', cliente_id: id, created_at: new Date().toISOString()});
         toast(a === 'sello' ? `Sello agregado a ${data.nombre}.` : `Premio canjeado a ${data.nombre}. Su tarjeta vuelve a empezar.`);
+        if ($('#lista')) { $('#lista').innerHTML = listaSello(); return; }
+      }
+      else if (a === 'reponer') {
+        if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = '¿Reponer? Toca otra vez'; return; }
+        b.disabled = true;
+        const {data, error: x} = await sb.rpc('reponer_sello', {p_cliente: id});
+        if (x) throw x;
+        const i = S.clientes.findIndex(c => c.id === id); if (i >= 0) S.clientes[i] = data;
+        S.movs.unshift({tipo: 'reposicion', cliente_id: id, user_id: S.user.id, created_at: new Date().toISOString()});
+        toast(`Sello repuesto a ${data.nombre}.`);
         if ($('#lista')) { $('#lista').innerHTML = listaSello(); return; }
       }
       else if (a === 'borrar') {
