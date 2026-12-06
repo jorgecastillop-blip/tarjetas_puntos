@@ -7,7 +7,7 @@
   const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   const esDueno = () => S.m && S.m.rol === 'dueno';
   const neg = () => S.m && S.m.negocios;
-  const enlaceCliente = () => `${location.origin}/n/${neg().slug}`;
+  const enlaceCliente = () => `${TP.urlPublica()}/n/${neg().slug}`;
 
   // ---------- Pantallas de acceso ----------
   function vistaAcceso() {
@@ -235,7 +235,7 @@
         S.user = data.user; await cargarMembresias(); return;
       }
       if (f === 'f-rec') {
-        const {error: x} = await sb.auth.resetPasswordForEmail(v.em.trim(), {redirectTo: location.origin + '/panel'});
+        const {error: x} = await sb.auth.resetPasswordForEmail(v.em.trim(), {redirectTo: TP.urlPublica() + '/panel'});
         if (x) throw x;
         S.modo = 'login'; toast('Si el correo existe, te llegará un enlace para crear una nueva clave.');
       }
