@@ -33,7 +33,7 @@
       <p style="text-align:center"><button class="btn link" data-act="paso" data-to="telefono" type="button">Cambiar número o pedir otro código</button></p></div>`;
     if (S.paso === 'registro') return `<div class="wrap">${cab('Crea tu tarjeta')}
       <form id="f-reg">${err()}<label class="field" for="nom">Tu nombre<input id="nom" required autocomplete="name" placeholder="Ej. Juan Pérez"></label>
-      <label class="check" for="ok"><input type="checkbox" id="ok" required><span>Autorizo a ${esc(n.nombre)} a guardar mi nombre y celular para manejar mi tarjeta de puntos y enviarme promociones. Puedo pedir que borren mis datos cuando quiera (Ley 1581 de 2012).</span></label>
+      <label class="check" for="ok"><input type="checkbox" id="ok" required><span>Autorizo a ${esc(n.nombre)} a guardar mi nombre y celular para manejar mi tarjeta de puntos y enviarme promociones. Puedo pedir que borren mis datos cuando quiera. <a href="/politica?n=${encodeURIComponent(slug)}" target="_blank" rel="noopener">Ver política de tratamiento de datos</a>.</span></label>
       <button class="btn main full" type="submit" ${S.ocupado ? 'disabled' : ''}>Crear mi tarjeta</button></form>
       <p style="text-align:center"><button class="btn link" data-act="salir" type="button">Usar otro número</button></p></div>`;
     const c = S.cli, meta = n.sellos_meta, llenos = Math.min(c.sellos, meta), faltan = meta - c.sellos, listo = faltan <= 0;
