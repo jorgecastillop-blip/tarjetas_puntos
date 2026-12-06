@@ -12,7 +12,7 @@
       <label class="field" for="pw">Clave<input id="pw" type="password" required autocomplete="current-password"></label>
       <button class="btn main full" type="submit">Entrar</button></form></div>`;
     if (!S.admin) return `<div class="wrap"><h2 style="margin-top:20px">Esta cuenta no es administradora</h2><p class="muted">${esc(S.user.email)}. Revisa el paso de la guía donde te agregas a la tabla admins.</p><button class="btn" data-act="salir" type="button">Salir</button></div>`;
-    const base = location.origin + '/n/';
+    const base = TP.urlPublica() + '/n/';
     return `<div class="wrap wide"><div class="biz"><div class="sp"><b>Administrador</b><small>${esc(S.user.email)}</small></div><button class="btn small" data-act="salir" type="button">Salir</button></div>
       <div class="grid2" style="align-items:start">
       <div><h2 style="margin-bottom:12px">Nuevo negocio</h2>
@@ -41,7 +41,7 @@
     $('#root').innerHTML = vista();
     const n = S.negocios.find(x => x.id === S.qr);
     if (n && $('#qr') && window.QRCode) {
-      new QRCode($('#qr'), {text: location.origin + '/n/' + n.slug, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M});
+      new QRCode($('#qr'), {text: TP.urlPublica() + '/n/' + n.slug, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M});
       setTimeout(() => { const c = $('#qr canvas'); if (c && $('#bajarqr')) $('#bajarqr').href = c.toDataURL('image/png'); }, 100);
     }
   }
@@ -113,4 +113,3 @@
     if (session) { S.user = session.user; await cargar(); } else pintar();
   })();
 }
-
