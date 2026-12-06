@@ -12,6 +12,10 @@
   function vista() {
     const n = S.neg;
     if (S.paso === 'cargando') return '<div class="wrap"><p class="center">Cargando…</p></div>';
+    if (S.paso === 'pausado') return `<div class="wrap bloqueado" inert aria-hidden="true">${cab('Tarjeta de puntos')}<div class="pole"></div><div class="hero"><h1>Tarjeta de puntos</h1><p>Un sello por cada visita.</p></div><div class="stamps">${Array.from({length: 8}, (_, i) => `<div class="stamp ${i < 3 ? 'on' : ''}">${i < 3 ? visto : i + 1}</div>`).join('')}</div></div>
+      <div class="bloqueo" role="alertdialog" aria-modal="true" aria-labelledby="bq-t"><div><div class="candado">${TP.candado}</div><h2 id="bq-t">Programa pausado</h2>
+      <p class="muted" style="font-size:15px">La tarjeta de puntos de <b>${esc(S.neg.nombre)}</b> está pausada temporalmente.</p>
+      <p class="muted">Si ya tienes sellos, siguen guardados. Vuelve a intentarlo más adelante.</p></div></div>`;
     if (S.paso === 'noexiste') return '<div class="wrap"><h2>Negocio no encontrado</h2><p class="muted">Revisa el código QR o pregunta en el negocio.</p></div>';
     if (S.paso === 'bienvenida') return `<div class="wrap">${cab('Tarjeta de puntos')}<div class="pole"></div>
       <div class="hero"><h1>Junta ${n.sellos_meta} sellos y llévate ${esc(n.premio.toLowerCase())}</h1><p>Un sello por cada visita, todo en tu celular.</p></div>
@@ -153,7 +157,14 @@
     if (!slug) { S.paso = 'noexiste'; pintar(); return; }
     const {data: neg, error: e} = await sb.from('negocios').select('id,slug,nombre,color,sellos_meta,premio,google_url').eq('slug', slug).maybeSingle();
     if (e) { $('#root').innerHTML = `<div class="wrap"><p class="err">${esc(error(e))}</p></div>`; return; }
-    if (!neg) { S.paso = 'noexiste'; pintar(); return; }
+    if (!neg) {
+      // ¿Existe pero está suspendido?
+      const {data: est} = await sb.rpc('estado_negocio', {p_slug: slug});
+      const e1 = Array.isArray(est) ? est[0] : est;
+      if (e1 && e1.activo === false) { S.neg = {nombre: e1.nombre, color: e1.color}; S.paso = 'pausado'; }
+      else S.paso = 'noexiste';
+      pintar(); return;
+    }
     S.neg = neg;
     const {data: {session}} = await sb.auth.getSession();
     if (session && session.user && session.user.phone) { S.user = session.user; await cargarCliente(); }
