@@ -2,7 +2,7 @@
 {
   const {$, esc, toast, error, marca, iniciales, hace, diasDesde, verTel, codigo} = TP;
   const sb = TP.conectar('tp-panel');
-  const S = {user: null, membresias: [], m: null, tab: 'sello', clientes: [], movs: [], opiniones: [], promos: [], equipo: [],
+  const S = {user: null, membresias: [], m: null, tab: 'sello', clientes: [], movs: [], opiniones: [], promos: [], equipo: [], solicitudes: [],
     filtro: 'todos', q: '', err: '', modo: 'login', canal: null, pendiente: false, ocupado: false};
   const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
   const esDueno = () => S.m && S.m.rol === 'dueno';
@@ -44,6 +44,15 @@
     return l.length ? l.map(fila).join('') : '<p class="muted">Ningún cliente coincide.</p>';
   }
 
+  // Clientes que piden usar su tarjeta en un celular nuevo
+  function bloqueSolicitudes() {
+    if (!S.solicitudes.length) return '';
+    return `<div class="card" style="border:2px solid var(--brand);margin-bottom:18px"><h3>${S.solicitudes.length === 1 ? '1 cliente necesita recuperar su tarjeta' : `${S.solicitudes.length} clientes necesitan recuperar su tarjeta`}</h3>
+      <p class="muted">Pasa cuando un cliente olvidó su contraseña. Confirma solo si la persona está en el local y es quien dice ser. Al aprobar, su tarjeta pasa a su celular con todos sus sellos y el cliente crea una contraseña nueva.</p>
+      ${S.solicitudes.map(v => { const c = S.clientes.find(x => x.id === v.cliente_id) || {}; return `<div class="row"><div class="who"><b>${esc(c.nombre || 'Cliente')}</b><span>${esc(verTel(c.telefono || ''))} · pidió ${hace(v.created_at)}</span></div>
+        <button class="btn main small" data-act="aprobar" data-id="${esc(v.id)}" type="button">Aprobar</button><button class="btn small" data-act="rechazar" data-id="${esc(v.id)}" type="button">Rechazar</button></div>`; }).join('')}</div>`;
+  }
+
   function vistaTab() {
     const n = neg(), cl = S.clientes;
     if (S.tab === 'inicio') {
@@ -59,7 +68,7 @@
         <div class="grid2"><div><h3 style="font-size:20px;margin-bottom:10px">Sellos por día</h3><div class="bars">${sem.map((v, i) => `<div class="bar ${i === 6 ? 'today' : ''}"><span>${i === 6 ? 'hoy' : DIAS[(dow - 6 + i + 7) % 7]}</span><i style="width:${v / max * 100}%"></i><em>${v}</em></div>`).join('')}</div></div>
         <div><h3 style="font-size:20px;margin-bottom:4px">Actividad reciente</h3><ul class="list">${S.movs.slice(0, 8).map(m => `<li><span>${esc(txt(m))}</span><span>${hace(m.created_at)}</span></li>`).join('') || '<li>Sin actividad todavía.</li>'}</ul></div></div>`;
     }
-    if (S.tab === 'sello') return `<h2>Dar sello</h2><p class="muted">Busca al cliente por nombre, celular o el código de su tarjeta. Cada cliente puede recibir un sello por día. Si a un cliente se le olvidó dar el sello en una visita anterior, usa <b>Reponer sello</b>.</p>
+    if (S.tab === 'sello') return `${bloqueSolicitudes()}<h2>Dar sello</h2><p class="muted">Busca al cliente por nombre, celular o el código de su tarjeta. Cada cliente puede recibir un sello por día. Si a un cliente se le olvidó dar el sello en una visita anterior, usa <b>Reponer sello</b>.</p>
       <label class="field" for="q" style="margin-top:12px">Buscar cliente<input id="q" type="search" value="${esc(S.q)}" placeholder="Nombre, celular o código" autocomplete="off"></label><div id="lista">${listaSello()}</div>`;
     if (S.tab === 'clientes') {
       const inact = cl.filter(c => { const d = diasDesde(c.ultima_visita); return d == null || d >= 30; });
@@ -106,7 +115,7 @@
       ${TP.cfg.SOPORTE_WHATSAPP ? `<a class="btn main full" style="display:grid;place-items:center;text-decoration:none;margin-top:14px" href="https://wa.me/${esc(TP.soloDigitos(TP.cfg.SOPORTE_WHATSAPP))}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>` : ''}
       <button class="btn full" style="margin-top:14px" data-act="salir" type="button">Cerrar sesión</button></div></div>`;
     return `${bloqueo}<div class="wrap wide ${n.activo ? '' : 'bloqueado'}" ${n.activo ? '' : 'inert'}><div class="biz"><div class="logo">${esc(iniciales(n.nombre))}</div><div class="sp"><b>${esc(n.nombre)}</b><small>${esDueno() ? 'Panel del dueño' : 'Panel del empleado'}${n.activo ? '' : ' · en pausa'}</small></div><button class="btn small" data-act="salir" type="button">Salir</button></div>
-      ${selector}<nav class="pnav">${tabs.map(([k, l]) => `<button type="button" data-act="tab" data-to="${k}" aria-current="${S.tab === k}">${l}</button>`).join('')}</nav>${vistaTab()}</div>`;
+      ${selector}<nav class="pnav">${tabs.map(([k, l]) => `<button type="button" data-act="tab" data-to="${k}" aria-current="${S.tab === k}">${l}${k === 'sello' && S.solicitudes.length ? ` <span class="tag" style="background:var(--brand);color:#fff">${S.solicitudes.length}</span>` : ''}</button>`).join('')}</nav>${vistaTab()}</div>`;
   }
 
   function pintar(forzar) {
@@ -133,6 +142,15 @@
     const activos = S.membresias.filter(m => m.negocios.activo);
     S.m = activos.find(m => m.negocio_id === guardado) || activos[0] || S.membresias.find(m => m.negocio_id === guardado) || S.membresias[0] || null;
     if (S.m) { S.tab = esDueno() ? 'inicio' : 'sello'; await cargarTodo(); escuchar(); }
+    if (!S.vigiaSol) S.vigiaSol = setInterval(async () => {
+      if (document.hidden || !S.m || !S.user) return;
+      const antes = S.solicitudes.map(v => v.id).join();
+      await cargarSolicitudes();
+      if (S.solicitudes.map(v => v.id).join() !== antes) {
+        if (S.solicitudes.some(v => !antes.includes(v.id))) { await cargarClientes(); toast('Un cliente necesita recuperar su tarjeta. Míralo en Dar sello.'); }
+        pintar();
+      }
+    }, 10000);
     if (!S.vigia) S.vigia = setInterval(async () => {
       if (document.hidden || !S.m || !S.user) return;
       const antes = neg().activo; await refrescarNegocio();
@@ -144,6 +162,11 @@
     const {data} = await sb.from('clientes').select('*').eq('negocio_id', S.m.negocio_id).order('created_at', {ascending: false}).limit(2000);
     S.clientes = data || [];
   }
+  async function cargarSolicitudes() {
+    if (!S.m) return;
+    const {data} = await sb.from('vinculaciones').select('id,cliente_id,created_at').eq('negocio_id', S.m.negocio_id).eq('estado', 'pendiente').order('created_at', {ascending: true});
+    S.solicitudes = data || [];
+  }
   async function cargarTodo() {
     const id = S.m.negocio_id, desde = new Date(Date.now() - 8 * 864e5).toISOString();
     await cargarClientes();
@@ -154,6 +177,7 @@
       esDueno() ? sb.from('miembros').select('user_id,rol,nombre,email').eq('negocio_id', id) : {data: []}
     ]);
     S.movs = m.data || []; S.opiniones = o.data || []; S.promos = p.data || []; S.equipo = eq.data || [];
+    await cargarSolicitudes();
   }
   function escuchar() {
     if (S.canal) sb.removeChannel(S.canal);
@@ -185,6 +209,13 @@
         S.movs.unshift({tipo: a === 'sello' ? 'sello' : 'canje', cliente_id: id, created_at: new Date().toISOString()});
         toast(a === 'sello' ? `Sello agregado a ${data.nombre}.` : `Premio canjeado a ${data.nombre}. Su tarjeta vuelve a empezar.`);
         if ($('#lista')) { $('#lista').innerHTML = listaSello(); return; }
+      }
+      else if (a === 'aprobar' || a === 'rechazar') {
+        b.disabled = true;
+        const {error: x} = await sb.rpc(a === 'aprobar' ? 'aprobar_vinculacion' : 'rechazar_vinculacion', {p_id: id});
+        if (x) throw x;
+        await cargarSolicitudes();
+        toast(a === 'aprobar' ? 'Listo. La tarjeta ya está en el celular del cliente.' : 'Solicitud rechazada.');
       }
       else if (a === 'reponer') {
         if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = '¿Reponer? Toca otra vez'; return; }
