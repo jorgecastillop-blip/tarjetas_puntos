@@ -26,6 +26,8 @@ window.TP = (() => {
   const error = e => {
     const m = (e && (e.message || e.error_description)) || '';
     if (/Invalid login credentials/i.test(m)) return 'Correo o clave incorrectos.';
+    if (/anonymous sign-?ins are disabled/i.test(m)) return 'El registro de clientes no está activado. El administrador debe activar "Allow anonymous sign-ins" en Supabase.';
+    if (/duplicate key.*clientes_negocio_tel/i.test(m)) return 'Ese número ya tiene tarjeta en este negocio.';
     if (/Token has expired|invalid.*otp|Token.*invalid/i.test(m)) return 'El código no es válido o ya venció. Pide uno nuevo.';
     if (/rate limit|too many/i.test(m)) return 'Demasiados intentos. Espera un momento y vuelve a intentar.';
     if (/Failed to fetch|NetworkError/i.test(m)) return 'Sin conexión. Revisa tu internet.';
