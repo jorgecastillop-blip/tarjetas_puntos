@@ -95,6 +95,11 @@
     const colores = [['Rojo', '#d7263d'], ['Azul', '#1f4fbf'], ['Negro', '#1c1c1e'], ['Verde', '#1d7a4a'], ['Cobre', '#b5651d'], ['Morado', '#6b3fa0']];
     return `<h2 style="margin-bottom:12px">Configuración</h2><form id="f-cfg">
       <label class="field" for="cn">Nombre del negocio<input id="cn" required maxlength="80" value="${esc(n.nombre)}"></label>
+      <span class="field" style="margin-bottom:6px">Logo</span>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap">${TP.logo(n)}
+        <label class="btn small" for="logofile" style="display:inline-grid;place-items:center;cursor:pointer">${n.logo ? 'Cambiar logo' : 'Subir logo'}<input id="logofile" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+        ${n.logo ? '<button class="btn small" data-act="quitarlogo" type="button">Quitar</button>' : ''}</div>
+      <p class="muted" style="margin:-8px 0 14px">Mejor una imagen cuadrada. Tus clientes la verán en su tarjeta.</p>
       <span class="field" style="margin-bottom:0">Color de la marca</span><div class="swatches">${colores.map(([t, v]) => `<button class="sw" type="button" data-act="color" data-to="${v}" aria-label="${t}" aria-pressed="${n.color === v}" style="background:${v}"></button>`).join('')}</div>
       <div class="grid2" style="gap:0 16px"><label class="field" for="cm">Sellos para el premio<select id="cm">${[5, 6, 7, 8, 9, 10, 12, 15].map(x => `<option ${x === n.sellos_meta ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
       <label class="field" for="cp">Premio<input id="cp" required maxlength="80" value="${esc(n.premio)}"></label></div>
@@ -114,7 +119,7 @@
       <p class="muted" style="font-size:15px">No te preocupes: tus clientes y sus sellos están guardados y seguros. Para volver a activar tu cuenta, comunícate con nosotros y con gusto te ayudamos.</p>
       ${TP.cfg.SOPORTE_WHATSAPP ? `<a class="btn main full" style="display:grid;place-items:center;text-decoration:none;margin-top:14px" href="https://wa.me/${esc(TP.soloDigitos(TP.cfg.SOPORTE_WHATSAPP))}" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>` : ''}
       <button class="btn full" style="margin-top:14px" data-act="salir" type="button">Cerrar sesión</button></div></div>`;
-    return `${bloqueo}<div class="wrap wide ${n.activo ? '' : 'bloqueado'}" ${n.activo ? '' : 'inert'}><div class="biz"><div class="logo">${esc(iniciales(n.nombre))}</div><div class="sp"><b>${esc(n.nombre)}</b><small>${esDueno() ? 'Panel del dueño' : 'Panel del empleado'}${n.activo ? '' : ' · en pausa'}</small></div><button class="btn small" data-act="salir" type="button">Salir</button></div>
+    return `${bloqueo}<div class="wrap wide ${n.activo ? '' : 'bloqueado'}" ${n.activo ? '' : 'inert'}><div class="biz">${TP.logo(n)}<div class="sp"><b>${esc(n.nombre)}</b><small>${esDueno() ? 'Panel del dueño' : 'Panel del empleado'}${n.activo ? '' : ' · en pausa'}</small></div><button class="btn small" data-act="salir" type="button">Salir</button></div>
       ${selector}<nav class="pnav">${tabs.map(([k, l]) => `<button type="button" data-act="tab" data-to="${k}" aria-current="${S.tab === k}">${l}${k === 'sello' && S.solicitudes.length ? ` <span class="tag" style="background:var(--brand);color:#fff">${S.solicitudes.length}</span>` : ''}</button>`).join('')}</nav>${vistaTab()}</div>`;
   }
 
@@ -133,7 +138,7 @@
 
   // ---------- Datos ----------
   async function cargarMembresias() {
-    const {data, error: e} = await sb.from('miembros').select('rol,negocio_id,negocios(id,slug,nombre,color,sellos_meta,premio,google_url,activo)').eq('user_id', S.user.id);
+    const {data, error: e} = await sb.from('miembros').select('rol,negocio_id,negocios(id,slug,nombre,color,sellos_meta,premio,google_url,activo,logo)').eq('user_id', S.user.id);
     if (e) { toast(error(e)); return; }
     S.membresias = (data || []).filter(m => m.negocios);
     let guardado = null;
@@ -188,7 +193,7 @@
       }).subscribe();
   }
   async function refrescarNegocio() {
-    const {data} = await sb.from('negocios').select('id,slug,nombre,color,sellos_meta,premio,google_url,activo').eq('id', S.m.negocio_id).single();
+    const {data} = await sb.from('negocios').select('id,slug,nombre,color,sellos_meta,premio,google_url,activo,logo').eq('id', S.m.negocio_id).single();
     if (data) { S.m = {...S.m, negocios: data}; S.membresias = S.membresias.map(m => m.negocio_id === S.m.negocio_id ? S.m : m); }
   }
 
@@ -235,6 +240,7 @@
       else if (a === 'pausar') { const {error: x} = await sb.from('promociones').update({activa: b.dataset.on === '1'}).eq('id', id); if (x) throw x; const p = S.promos.find(z => z.id === id); if (p) p.activa = b.dataset.on === '1'; }
       else if (a === 'quitarpromo') { const {error: x} = await sb.from('promociones').delete().eq('id', id); if (x) throw x; S.promos = S.promos.filter(z => z.id !== id); }
       else if (a === 'quitarmiembro') { const {error: x} = await sb.rpc('quitar_miembro', {p_negocio: S.m.negocio_id, p_user: id}); if (x) throw x; S.equipo = S.equipo.filter(m => m.user_id !== id); toast('Empleado quitado.'); }
+      else if (a === 'quitarlogo') { const {error: x} = await sb.from('negocios').update({logo: null}).eq('id', S.m.negocio_id); if (x) throw x; await refrescarNegocio(); toast('Logo quitado.'); }
       else if (a === 'color') { const {error: x} = await sb.from('negocios').update({color: b.dataset.to}).eq('id', S.m.negocio_id); if (x) throw x; await refrescarNegocio(); }
       else if (a === 'copiar') { await navigator.clipboard.writeText(`Hola, te extrañamos en ${neg().nombre}. Esta semana tu visita tiene 20% de descuento y te damos doble sello. ¡Te esperamos!`); toast('Mensaje copiado. Pégalo en tu WhatsApp Business.'); return; }
       else if (a === 'copiarenlace') { await navigator.clipboard.writeText(enlaceCliente()); toast('Enlace copiado.'); return; }
@@ -244,6 +250,16 @@
   });
 
   document.addEventListener('change', async e => {
+    if (e.target.id === 'logofile') {
+      const file = e.target.files && e.target.files[0]; if (!file) return;
+      try {
+        toast('Subiendo logo…');
+        const d = await TP.achicarLogo(file);
+        const {error: x} = await sb.from('negocios').update({logo: d}).eq('id', S.m.negocio_id); if (x) throw x;
+        await refrescarNegocio(); toast('Logo guardado.'); pintar(true);
+      } catch (x) { toast(error(x)); }
+      return;
+    }
     if (e.target.id === 'negsel' || e.target.id === 'negsel2') {
       S.m = S.membresias.find(m => m.negocio_id === e.target.value) || S.m;
       try { localStorage.setItem('tp-negocio', S.m.negocio_id); } catch (x) {}
