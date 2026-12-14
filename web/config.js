@@ -7,7 +7,7 @@ window.TP_CONFIG = {
   SUPABASE_ANON_KEY: 'sb_publishable_Xq14Hs7_fNx4uU-BVqz9nw_4pxRvxRL',
   // Prefijo de país para los celulares (Colombia = 57)
   PAIS: '57',
-  URL_PUBLICA: 'https://tarjetas-puntos.vercel.app',
+  URL_PUBLICA: 'https://tarjetapuntos.com.co',
   OPERADOR_NOMBRE: 'Jorge Castillo',
   OPERADOR_CORREO: 'alejandrogta15@gmail.com'
   
