@@ -6,7 +6,7 @@
 
   const S = {neg: null, user: null, cli: null, promos: [], paso: 'cargando', tel: '', nom: '', err: '', aviso: '', nuevo: -1, canal: null, ocupado: false, espera: null, sinClave: false, verClave: false};
 
-  const cab = sub => `<div class="biz"><div class="logo">${esc(iniciales(S.neg.nombre))}</div><div class="sp"><b>${esc(S.neg.nombre)}</b><small>${sub}</small></div></div>`;
+  const cab = sub => `<div class="biz">${TP.logo(S.neg)}<div class="sp"><b>${esc(S.neg.nombre)}</b><small>${sub}</small></div></div>`;
   const err = () => (S.aviso ? `<p class="note" role="status" style="color:var(--ink)">${esc(S.aviso)}</p>` : '') + (S.err ? `<p class="err" role="alert">${esc(S.err)}</p>` : '');
   const campoClave = (id, auto) => `<label class="field" for="${id}">Contraseña<span style="display:flex;gap:8px;margin-top:6px"><input id="${id}" type="${S.verClave ? 'text' : 'password'}" required minlength="4" maxlength="50" autocomplete="${auto}" style="margin-top:0;flex:1"><button class="btn small" type="button" data-act="ver" style="min-height:48px">${S.verClave ? 'Ocultar' : 'Ver'}</button></span></label>`;
 
@@ -222,13 +222,13 @@
   (async () => {
     if (!sb) { $('#root').innerHTML = TP.sinConfig; return; }
     if (!slug) { S.paso = 'noexiste'; pintar(); return; }
-    const {data: neg, error: e} = await sb.from('negocios').select('id,slug,nombre,color,sellos_meta,premio,google_url').eq('slug', slug).maybeSingle();
+    const {data: neg, error: e} = await sb.from('negocios').select('id,slug,nombre,color,sellos_meta,premio,google_url,logo').eq('slug', slug).maybeSingle();
     if (e) { $('#root').innerHTML = `<div class="wrap"><p class="err">${esc(error(e))}</p></div>`; return; }
     if (!neg) {
       // ¿Existe pero está suspendido?
       const {data: est} = await sb.rpc('estado_negocio', {p_slug: slug});
       const e1 = Array.isArray(est) ? est[0] : est;
-      if (e1 && e1.activo === false) { S.neg = {nombre: e1.nombre, color: e1.color}; S.paso = 'pausado'; }
+      if (e1 && e1.activo === false) { S.neg = {nombre: e1.nombre, color: e1.color, logo: e1.logo}; S.paso = 'pausado'; }
       else S.paso = 'noexiste';
       pintar(); return;
     }
