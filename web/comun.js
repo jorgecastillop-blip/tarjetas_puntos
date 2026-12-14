@@ -57,5 +57,26 @@ window.TP = (() => {
   const urlPublica = () => String(cfg.URL_PUBLICA || location.origin).replace(/\/+$/, '');
   const sinConfig = '<div class="wrap"><h2>Falta configurar</h2><p class="note">Abre el archivo <b>config.js</b> y pega la dirección y la clave pública (anon key) de tu proyecto de Supabase. Lee la guía de instalación.</p></div>';
 
-  return {urlPublica, candado, cfg, $, esc, conectar, toast, error, diasDesde, hace, verTel, telInternacional, codigo, iniciales, marca, visto, sinConfig, soloDigitos};
+  const logoOk = l => typeof l === 'string' && /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(l);
+  const logo = n => n && logoOk(n.logo) ? `<div class="logo foto"><img src="${n.logo}" alt=""></div>` : `<div class="logo">${esc(iniciales(n && n.nombre))}</div>`;
+  // Reduce la imagen a 256x256 para que pese poco
+  const achicarLogo = file => new Promise((ok, mal) => {
+    if (!file || !/^image\//.test(file.type)) return mal(new Error('Elige una imagen (JPG o PNG).'));
+    if (file.size > 15e6) return mal(new Error('La imagen es muy pesada. Usa una de menos de 15 MB.'));
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const T = 256, c = document.createElement('canvas'); c.width = c.height = T;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, T, T);
+      const pad = T * 0.08, k = Math.min((T - 2 * pad) / img.width, (T - 2 * pad) / img.height);
+      const w = img.width * k, h = img.height * k;
+      x.imageSmoothingQuality = 'high'; x.drawImage(img, (T - w) / 2, (T - h) / 2, w, h);
+      URL.revokeObjectURL(url);
+      let d = c.toDataURL('image/webp', 0.85);
+      if (!/^data:image\/webp/.test(d)) d = c.toDataURL('image/jpeg', 0.85);
+      ok(d);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('No se pudo leer esa imagen.')); };
+    img.src = url;
+  });
+  return {logo, achicarLogo, urlPublica, candado, cfg, $, esc, conectar, toast, error, diasDesde, hace, verTel, telInternacional, codigo, iniciales, marca, visto, sinConfig, soloDigitos};
 })();
