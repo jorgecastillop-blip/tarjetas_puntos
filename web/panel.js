@@ -99,7 +99,7 @@
       <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap">${TP.logo(n)}
         <label class="btn small" for="logofile" style="display:inline-grid;place-items:center;cursor:pointer">${n.logo ? 'Cambiar logo' : 'Subir logo'}<input id="logofile" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label>
         ${n.logo ? '<button class="btn small" data-act="quitarlogo" type="button">Quitar</button>' : ''}</div>
-      <p class="muted" style="margin:-8px 0 14px">Mejor una imagen cuadrada. Tus clientes la verán en su tarjeta.</p>
+      <p class="muted" style="margin:-8px 0 14px">Al subirlo puedes acomodarlo y ajustar el tamaño. Tus clientes lo verán en su tarjeta.</p>
       <span class="field" style="margin-bottom:0">Color de la marca</span><div class="swatches">${colores.map(([t, v]) => `<button class="sw" type="button" data-act="color" data-to="${v}" aria-label="${t}" aria-pressed="${n.color === v}" style="background:${v}"></button>`).join('')}</div>
       <div class="grid2" style="gap:0 16px"><label class="field" for="cm">Sellos para el premio<select id="cm">${[5, 6, 7, 8, 9, 10, 12, 15].map(x => `<option ${x === n.sellos_meta ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
       <label class="field" for="cp">Premio<input id="cp" required maxlength="80" value="${esc(n.premio)}"></label></div>
@@ -253,8 +253,9 @@
     if (e.target.id === 'logofile') {
       const file = e.target.files && e.target.files[0]; if (!file) return;
       try {
-        toast('Subiendo logo…');
-        const d = await TP.achicarLogo(file);
+        e.target.value = '';
+        const d = await TP.editorLogo(file); if (!d) return;
+        toast('Guardando logo…');
         const {error: x} = await sb.from('negocios').update({logo: d}).eq('id', S.m.negocio_id); if (x) throw x;
         await refrescarNegocio(); toast('Logo guardado.'); pintar(true);
       } catch (x) { toast(error(x)); }
